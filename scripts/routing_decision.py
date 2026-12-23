@@ -374,7 +374,8 @@ class DecisionsProvider:
                         or not number(item.get("probability"), 0, 1)):
                     raise ValueError("invalid_probability")
                 distribution[item["value"]] = item["probability"]
-            if abs(sum(distribution.values()) - 1) > 0.01:
+            from routing_state import sums_to_one
+            if not sums_to_one(distribution.values()):
                 raise ValueError("invalid_probability_sum")
             if distribution[answer["choice"]] < max(distribution.values()):
                 raise ValueError("choice_distribution_mismatch")

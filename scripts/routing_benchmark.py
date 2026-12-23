@@ -114,11 +114,15 @@ def outcomes(raw, planned):
                 or (row['arm'] == 'always_sonnet' and row['used_provider'] != 'fixed')):
             raise ValueError('invalid_benchmark_provider')
         if row['arm'] == 'decisions':
-            if row['used_provider'] == 'decisions':
+            if len(case['choices']) == 1:
+                if (row['used_provider'] != 'rules' or row['evaluator_attempts'] or row['evaluator_fallback']
+                        or row['evaluator_ms'] not in (None, 0)):
+                    raise ValueError('inconsistent_single_candidate_outcome')
+            elif row['used_provider'] == 'decisions':
                 if row['evaluator_attempts'] != 1 or row['evaluator_fallback']:
                     raise ValueError('inconsistent_evaluator_outcome')
             elif (row['selected_candidate_id'] != case['rules'] or row['evaluator_attempts'] > 1
-                    or (not row['evaluator_fallback'] and not (len(case['choices']) == 1 and row['evaluator_attempts'] == 0))):
+                    or not row['evaluator_fallback']):
                 raise ValueError('inconsistent_rules_fallback')
         elif (row['evaluator_attempts'] != 0 or row['evaluator_fallback']
                 or row['evaluator_ms'] not in (None, 0) or row.get('confidence') is not None):

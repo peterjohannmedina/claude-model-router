@@ -19,6 +19,7 @@ import routing_platform as platform
 SOURCE = Path(__file__).resolve().parents[1]
 SKILL = Path('skills/claude-model-routing')
 COMPANION = Path('skills/claude-routing')
+AGENT_PROFILES = ('haiku-efficient','sonnet-general','opus-expert','ganglion-worker')
 
 
 def package_owned(name):
@@ -177,7 +178,7 @@ def install(paths, source=SOURCE, repair=False, shortcuts=None, login=None, port
         if name.startswith('skills/claude-routing/'):
             planned[str(Path(name))]=body
     preserved = []
-    for name in ('haiku-efficient','sonnet-general','opus-expert','ganglion-worker'):
+    for name in AGENT_PROFILES:
         relative = 'agents/' + name + '.md'; path = paths.target(relative)
         if not path.exists():
             planned[relative] = raw['assets/agents/'+name+'.md']
@@ -321,7 +322,8 @@ def rollback(paths):
             path=Path(name)
             if name in shortcut_allowed(paths,current) and path.is_file() and sha(path.read_bytes())==expected:path.unlink()
         paths.receipt.unlink()
-    return {'rolled_back':True,'revision':before['revision'] if before else None,'backups_retained':True}
+    return {'rolled_back':True,'revision':before['revision'] if before else None,'backups_retained':True,
+            **({} if before else {'remaining_agent_profiles':remaining_profiles(paths)})}
 
 
 def prune_empty(path):
@@ -330,6 +332,12 @@ def prune_empty(path):
         if child.is_dir() and not child.is_symlink() and not getattr(child.lstat(),'st_file_attributes',0)&0x400:prune_empty(child)
     try:path.rmdir()
     except OSError:pass
+
+
+def remaining_profiles(paths):
+    """Agent profiles still on disk; install may have created them, but they are user-owned."""
+    names=('agents/'+name+'.md' for name in AGENT_PROFILES)
+    return [name for name in names if paths.target(name).is_file()]
 
 
 def uninstall(paths):
@@ -348,5 +356,5 @@ def uninstall(paths):
     prune_empty(paths.skill)
     prune_empty(paths.claude/COMPANION)
     paths.receipt.unlink()
-    return {'uninstalled':True,'preserved_modified_files':kept,'history_credentials_config_and_backups_preserved':True,
+    return {'uninstalled':True,'preserved_modified_files':kept,'remaining_agent_profiles':remaining_profiles(paths),'history_credentials_config_and_backups_preserved':True,
             'telemetry_exporter_unchanged':'If configured, use approved telemetry undo separately; uninstall never rewrites Claude settings.'}

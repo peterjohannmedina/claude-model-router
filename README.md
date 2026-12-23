@@ -78,7 +78,11 @@ continues after the launching terminal closes. There is no system-wide service.
 Use `status`, `stop`, `update`, `repair`, `uninstall`, or `rollback` through the
 same entrypoint. Uninstall removes unchanged owned files and launchers while
 retaining private configuration/history/backups; rollback restores a recorded
-package snapshot and refuses conflicting changes. A privacy/policy failure is a
+package snapshot and refuses conflicting changes. Install adds any missing
+`haiku-efficient`, `sonnet-general`, `opus-expert` and `ganglion-worker` profiles
+to the Claude `agents/` folder. They become your files: uninstall and rollback
+leave them active and list them as `remaining_agent_profiles`. Delete the ones
+you do not want. A privacy/policy failure is a
 failed prerequisite, not permission to weaken machine security.
 
 The older `node scripts/install.js` remains a routing-skills-only compatibility
