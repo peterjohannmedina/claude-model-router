@@ -72,6 +72,48 @@ class EntryPoints(unittest.TestCase):
             for forbidden in ('summary','description','request_sha256','probabilities_private'):
                 self.assertNotIn(forbidden,json.dumps(row))
 
+    def test_preflight_zeros_do_not_fill_missing_evaluator_usage(self):
+        def partial_reply(body):
+            result = json.loads(reply(body))
+            result['usage'] = {'output_tokens': 0}
+            return json.dumps(result).encode()
+
+        code, preflight, calls = self.invoke(core.main, '--allow-api', '--preflight-only')
+        self.assertEqual(code, 0)
+        self.assertFalse(calls)
+        request_id = preflight['ledger']['request_id']
+        code, result, calls = self.invoke(core.main, '--allow-api', '--request-id', request_id,
+                                          transport=partial_reply)
+        self.assertEqual(code, 0)
+        self.assertEqual(len(calls), 1)
+        rows = state.Ledger(self.root).snapshot()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]['evaluator_usage'], result['observations']['evaluator_usage'])
+        totals = state.totals(rows)
+        self.assertEqual(totals['evaluator']['input_tokens']['unknown_requests'], 1)
+        self.assertEqual(totals['evaluator']['output_tokens']['unknown_requests'], 0)
+        self.assertIsNone(totals['evaluator_base_cost_estimate_usd'])
+
+    def test_probability_sum_tolerance_includes_both_endpoints(self):
+        for top, other, last, accepted in ((0.9, 0.0899, 0, False), (0.9, 0.09, 0, True), (0.57, 0.41, 0.01, True),
+                                           (0.9, 0.11, 0, True), (0.9, 0.1101, 0, False)):
+            probabilities = {'haiku_default': top, 'sonnet_medium': other, 'opus_low': last}
+
+            def response(body):
+                result = json.loads(reply(body))
+                for choice in result['answers'][0]['probabilities']:
+                    choice['probability'] = probabilities[choice['value']]
+                return json.dumps(result).encode()
+
+            with self.subTest(top=top, other=other):
+                code, result, calls = self.invoke(core.main, '--allow-api', transport=response)
+                self.assertEqual(code, 0)
+                self.assertEqual(len(calls), 1)
+                self.assertEqual(result['provenance']['fallback_reason'], None if accepted else 'invalid_response')
+                row = next(e for e in state.Ledger(self.root).snapshot()
+                           if e['request_id'] == result['ledger']['request_id'])
+                self.assertEqual(row['choice_probabilities'], probabilities if accepted else None)
+
     def test_explicit_rules_and_no_spending_consent_never_call(self):
         for entry in (runtime.main,core.main):
             for args,reason in [(('--provider','rules','--allow-api'),'provider_disabled'),((),'api_not_authorized')]:

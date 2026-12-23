@@ -59,6 +59,11 @@ def statusline_model(value):
     return value
 
 
+def sums_to_one(values):
+    # The extra 1e-9 keeps float error from excluding totals of exactly 0.99 and 1.01.
+    return abs(math.fsum(values) - 1) <= 0.01 + 1e-9
+
+
 def probability(value):
     return value if type(value) in (int, float) and 0 <= value <= 1 and math.isfinite(value) else None
 
@@ -139,7 +144,7 @@ def sanitize(raw):
     ids = {c['id'] for c in result['admitted_choices'] or []}
     result['choice_probabilities'] = (dict(distribution) if ids and isinstance(distribution, dict)
         and set(distribution) == ids and all(probability(v) is not None for v in distribution.values())
-        and abs(sum(distribution.values()) - 1) <= 0.01 else None)
+        and sums_to_one(distribution.values()) else None)
     for key in ('evaluator_attempts', 'downstream_attempts', 'command_items', 'elapsed_ms', 'selection_elapsed_ms'):
         result[key] = count(raw.get(key))
     for key in ('local_enabled', 'decisions_enabled', 'evaluator_attempted', 'evaluator_succeeded', 'evaluator_fallback'):
@@ -285,6 +290,9 @@ class Ledger:
                         event['execution_status'] = previous['execution_status']
                         if event.get('error') == 'stream_ended_without_completion': event['error'] = previous.get('error')
                 if previous['stage'] > event['stage']: return False
+                # Preflight zeros describe the check, not the subsequent evaluation.
+                if event['source'] == 'router' and previous['stage'] == 0 and event['stage'] > 0:
+                    previous.pop('evaluator_usage', None)
                 # Late non-null usage enriches the same request; repeats never sum.
                 for key, value in event.items():
                     if key not in raw: event[key] = previous.get(key)

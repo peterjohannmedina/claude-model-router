@@ -100,6 +100,14 @@ class InstallTransactions(Fixture):
         self.assertEqual(history.read_bytes(),b'synthetic-history-no-open')
         self.assertFalse(installation.uninstall(self.paths)['changed'])
 
+    def test_uninstall_and_first_rollback_report_remaining_agent_profiles(self):
+        expected=['agents/'+name+'.md' for name in installation.AGENT_PROFILES]
+        for remove in (installation.rollback,installation.uninstall):
+            self.install()
+            with installation.lock(self.paths):result=remove(self.paths)
+            self.assertEqual(result['remaining_agent_profiles'],expected)
+            self.assertTrue(all((self.paths.claude/name).is_file() for name in expected))
+
     def test_modified_package_requires_repair_and_keeps_recovery_copy(self):
         self.install();readme=self.paths.skill/'README.md';readme.write_bytes(b'synthetic customized package file')
         with self.assertRaises(ValueError):self.install()

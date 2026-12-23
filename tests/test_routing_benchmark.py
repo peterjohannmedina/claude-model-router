@@ -123,6 +123,21 @@ class Benchmark(unittest.TestCase):
         self.assertEqual(report['baseline_exclusions'],['conservation'])
         self.assertEqual(report['unpaired_or_excluded_blocks'],1)
 
+    def test_single_candidate_cannot_report_an_evaluation_or_fallback(self):
+        self.suite['cases'][0]['overrides'] = {'model': 'sonnet'}
+        self.results['observations'] = self.results['observations'][:3]
+        row = self.results['observations'][2]
+        row.update(selected_candidate_id='sonnet_low', actual_model='sonnet', actual_effort='low',
+                   used_provider='rules', evaluator_attempts=0, evaluator_fallback=False,
+                   evaluator_ms=0, evaluator_input_tokens=0, confidence=None)
+        benchmark.compare(self.suite, self.results)
+        for provider, attempts, fallback, elapsed in (('decisions', 1, False, 0), ('rules', 1, True, 0),
+                                                      ('rules', 0, True, 0), ('rules', 0, False, 50)):
+            row.update(used_provider=provider, evaluator_attempts=attempts, evaluator_fallback=fallback,
+                       evaluator_ms=elapsed)
+            with self.subTest(provider=provider, attempts=attempts, elapsed=elapsed), self.assertRaises(ValueError):
+                benchmark.compare(self.suite, self.results)
+
     def test_cli_rejects_without_echoing_sensitive_payload_or_creating_files(self):
         with tempfile.TemporaryDirectory(dir=ROOT.parent) as folder:
             file = Path(folder)/'bad.json'; file.write_text('{"secret":"sk-private-do-not-echo"}', encoding='utf-8')

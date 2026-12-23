@@ -20,13 +20,13 @@
       "sha256": "503b4366dcb54eaebbbf6d2ebf00e0f307d848b6c08e43851ba5518ea8d9ef3c"
     },
     "scripts/routing_state.py": {
-      "sha256": "ada21c6341d3899d51d7d8c9d46065f1a4ed95b5a8b51329920153099640479d"
+      "sha256": "afe9c9d6215444a8160fc654a0716b916eee10128151ce33e653999dca034b5a"
     },
     "scripts/routing_runtime.py": {
       "sha256": "faaf98dc0823c6f050d1b9bdafe28da5e5f7dfd3c57ab9a16e9a42fd01c958f9"
     },
     "scripts/routing_decision.py": {
-      "sha256": "b4a1d74a40a239e340973c18021367dc243a7bb3295f14ac5aeb95a700b4502e"
+      "sha256": "fb58d2b9a93b36f9bf484e5b6817e9fa83f77380b125085ec9f193e3b11cf1e5"
     },
     "scripts/routing_otel.py": {
       "sha256": "03de60dc4513c0ddf8505c3f54fa0c5f633678daa19d9cf0027ee0aba66453fd"
@@ -83,5 +83,6 @@
   "credential_transmissions": 0,
   "invalid_save_config_unchanged": true,
   "browser_expansion_polling_regression": true,
-  "note": "Current fingerprinted HTML/CSS/JS and backend; only generated fixtures and the displayed observation clock are synthetic. No image editing or UI DOM substitution."
+  "note": "Current fingerprinted HTML/CSS/JS and backend; only generated fixtures and the displayed observation clock are synthetic. No image editing or UI DOM substitution.",
+  "fingerprint_update": "Images are from capture_source_commit. The routing_state.py and routing_decision.py hashes were updated after later ledger and validation fixes. Captures before and after those fixes give the same images, apart from small run-to-run differences that also occur without them."
 }
